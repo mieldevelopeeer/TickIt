@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TickIt — Ticket Number Designer &amp; Print Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Bar (hidden when printing) -->
+  <header class="topbar no-print">
+    <div class="topbar-brand">
+      <div class="brand-badge" aria-hidden="true">001</div>
+      <div>
+        <h1>TickIt</h1>
+        <p class="brand-subtitle">Ticket Number Designer &amp; PDF Print Studio</p>
+      </div>
+    </div>
+
+    <div class="topbar-stats" id="sheetSummary">
+      <span>50 tickets</span>
+      <span class="dot">•</span>
+      <span>5 pages (A4)</span>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="view-toggle" role="group" aria-label="Preview mode">
+        <button type="button" class="btn-toggle active" data-view="both">Split View</button>
+        <button type="button" class="btn-toggle" data-view="single">Single Ticket</button>
+        <button type="button" class="btn-toggle" data-view="sheet">Print Sheet</button>
+      </div>
+      <button type="button" class="btn btn-ghost" id="btnReset" title="Reset to default design">Reset</button>
+      <button type="button" class="btn btn-ghost" id="btnExportJson" title="Save design preset">Save Preset</button>
+      <label class="btn btn-ghost file-btn" title="Load design preset">
+        Load
+        <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+      </label>
+      <button type="button" class="btn btn-secondary" id="btnPrint" title="Open browser Print dialog or Save as Vector PDF">
+        Print / Save PDF
+      </button>
+      <button type="button" class="btn btn-primary" id="btnDownloadPdf" title="Directly download a multi-page PDF file">
+        Download .PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Studio Workspace -->
+  <main class="studio no-print">
+    <!-- Left Sidebar Controls -->
+    <aside class="sidebar">
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="numbers" role="tab" aria-selected="true">Numbers</button>
+        <button type="button" class="tab" data-tab="info" role="tab" aria-selected="false">Info Fields</button>
+        <button type="button" class="tab" data-tab="design" role="tab" aria-selected="false">Design</button>
+        <button type="button" class="tab" data-tab="page" role="tab" aria-selected="false">Page &amp; PDF</button>
+      </nav>
+
+      <div class="sidebar-body">
+        <!-- TAB 1: NUMBERS -->
+        <section class="tab-panel active" id="panel-numbers">
+          <div class="panel-group">
+            <h3>Ticket Quantity &amp; Sequence</h3>
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>How Many Tickets</span>
+                <input type="number" id="ticketCount" min="1" max="2000" value="50" />
+              </label>
+              <label class="control">
+                <span>Starting Number</span>
+                <input type="number" id="startNumber" min="0" max="999999" value="1" />
+              </label>
+            </div>
+
+            <div class="quick-pills" aria-label="Quick ticket quantity">
+              <button type="button" class="pill" data-count="10">10</button>
+              <button type="button" class="pill" data-count="25">25</button>
+              <button type="button" class="pill" data-count="50">50</button>
+              <button type="button" class="pill" data-count="100">100</button>
+              <button type="button" class="pill" data-count="200">200</button>
+              <button type="button" class="pill" data-count="500">500</button>
+            </div>
+
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Zero-Pad Digits</span>
+                <select id="zeroPad">
+                  <option value="1">No padding (1)</option>
+                  <option value="2">2 digits (01)</option>
+                  <option value="3" selected>3 digits (001)</option>
+                  <option value="4">4 digits (0001)</option>
+                  <option value="5">5 digits (00001)</option>
+                  <option value="6">6 digits (000001)</option>
+                </select>
+              </label>
+              <label class="control">
+                <span>Increment Step</span>
+                <input type="number" id="stepNumber" min="1" max="1000" value="1" />
+              </label>
+            </div>
+
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Number Prefix</span>
+                <input type="text" id="numberPrefix" placeholder="e.g. A- or #" maxlength="12" />
+              </label>
+              <label class="control">
+                <span>Number Suffix</span>
+                <input type="text" id="numberSuffix" placeholder="e.g. -VIP" maxlength="12" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Number Labels</h3>
+            <label class="control">
+              <span>Label Above Number</span>
+              <input type="text" id="ticketLabel" value="Ticket No." maxlength="24" />
+            </label>
+            <div class="range-preview" id="rangePreview">
+              Range: <strong>001</strong> to <strong>050</strong> (50 tickets)
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <label class="checkbox-row">
+              <input type="checkbox" id="useCustomList" />
+              <span>Use custom number list instead of sequence</span>
+            </label>
+            <div id="customListWrap" class="hidden">
+              <label class="control">
+                <span>Custom Numbers (comma or new line)</span>
+                <textarea id="customNumberList" rows="4" placeholder="001&#10;002&#10;005&#10;VIP-01"></textarea>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: INFO FIELDS -->
+        <section class="tab-panel" id="panel-info">
+          <div class="panel-group">
+            <div class="group-header">
+              <h3>Ticket Information Fields</h3>
+              <button type="button" class="btn btn-small btn-primary" id="btnAddField">+ Add Field</button>
+            </div>
+            <p class="hint">Customize what appears in the middle section. Choose blank lines for handwriting or pre-filled text.</p>
+
+            <div id="fieldsList" class="fields-list"></div>
+
+            <div class="quick-add-row">
+              <span class="quick-label">Quick add:</span>
+              <button type="button" class="pill-add" data-label="Phone:">+ Phone</button>
+              <button type="button" class="pill-add" data-label="Email:">+ Email</button>
+              <button type="button" class="pill-add" data-label="Date:">+ Date</button>
+              <button type="button" class="pill-add" data-label="Amount:">+ Amount</button>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Optional Header &amp; Footer</h3>
+            <label class="control">
+              <span>Header / Event Title (optional)</span>
+              <input type="text" id="headerTitle" placeholder="Leave blank for classic look" maxlength="60" />
+            </label>
+            <label class="control">
+              <span>Footer / Note (optional)</span>
+              <input type="text" id="footerNote" placeholder="e.g. Keep stub for draw" maxlength="80" />
+            </label>
+          </div>
+
+          <div class="panel-group">
+            <h3>Field Line Styling</h3>
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Line Style</span>
+                <select id="lineStyle">
+                  <option value="solid" selected>Solid Line</option>
+                  <option value="dashed">Dashed Line</option>
+                  <option value="dotted">Dotted Line</option>
+                </select>
+              </label>
+              <label class="control">
+                <span>Field Font Size (pt)</span>
+                <input type="number" id="fieldFontSize" min="7" max="18" step="0.5" value="10" />
+              </label>
+            </div>
+            <label class="control">
+              <span>Row Spacing (px)</span>
+              <input type="range" id="fieldGap" min="4" max="28" value="14" />
+            </label>
+          </div>
+        </section>
+
+        <!-- TAB 3: DESIGN -->
+        <section class="tab-panel" id="panel-design">
+          <div class="panel-group">
+            <h3>Theme Presets</h3>
+            <div class="preset-grid">
+              <button type="button" class="preset-card active" data-preset="classic">
+                <span class="swatch-pair"><i style="background:#000"></i><i style="background:#f5b400"></i></span>
+                <span>Classic (Image)</span>
+              </button>
+              <button type="button" class="preset-card" data-preset="midnight">
+                <span class="swatch-pair"><i style="background:#0f172a"></i><i style="background:#eab308"></i></span>
+                <span>Midnight Gold</span>
+              </button>
+              <button type="button" class="preset-card" data-preset="crimson">
+                <span class="swatch-pair"><i style="background:#7f1d1d"></i><i style="background:#f59e0b"></i></span>
+                <span>Crimson Gala</span>
+              </button>
+              <button type="button" class="preset-card" data-preset="ocean">
+                <span class="swatch-pair"><i style="background:#0f766e"></i><i style="background:#38bdf8"></i></span>
+                <span>Ocean Teal</span>
+              </button>
+              <button type="button" class="preset-card" data-preset="minimal">
+                <span class="swatch-pair"><i style="background:#ffffff;border:1px solid #111"></i><i style="background:#111"></i></span>
+                <span>Minimal White</span>
+              </button>
+              <button type="button" class="preset-card" data-preset="royal">
+                <span class="swatch-pair"><i style="background:#312e81"></i><i style="background:#ec4899"></i></span>
+                <span>Royal Event</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Ticket Dimensions &amp; Sections</h3>
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Width (mm)</span>
+                <input type="number" id="ticketWidthMm" min="80" max="260" value="180" />
+              </label>
+              <label class="control">
+                <span>Height (mm)</span>
+                <input type="number" id="ticketHeightMm" min="30" max="120" value="52" />
+              </label>
+            </div>
+
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Left Stub (%)</span>
+                <input type="number" id="leftStubPct" min="12" max="40" value="25" />
+              </label>
+              <label class="control">
+                <span>Right Stub (%)</span>
+                <input type="number" id="rightStubPct" min="12" max="35" value="20" />
+              </label>
+            </div>
+
+            <div class="checkbox-grid">
+              <label class="checkbox-row">
+                <input type="checkbox" id="showLeftStub" checked />
+                <span>Show Left Stub</span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="showRightStub" checked />
+                <span>Show Right Stub</span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="showPerforation" checked />
+                <span>Perforated Tear Line</span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="showWatermark" checked />
+                <span>Right Circle Graphic</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Colors &amp; Borders</h3>
+            <div class="color-grid">
+              <label class="color-control">
+                <span>Left Stub Bg</span>
+                <input type="color" id="leftBgColor" value="#000000" />
+              </label>
+              <label class="color-control">
+                <span>Left Text</span>
+                <input type="color" id="leftTextColor" value="#ffffff" />
+              </label>
+              <label class="color-control">
+                <span>Center Bg</span>
+                <input type="color" id="centerBgColor" value="#ffffff" />
+              </label>
+              <label class="color-control">
+                <span>Center Text</span>
+                <input type="color" id="centerTextColor" value="#111111" />
+              </label>
+              <label class="color-control">
+                <span>Right Stub Bg</span>
+                <input type="color" id="rightBgColor" value="#ffffff" />
+              </label>
+              <label class="color-control">
+                <span>Right Text</span>
+                <input type="color" id="rightTextColor" value="#000000" />
+              </label>
+              <label class="color-control">
+                <span>Accent Circle</span>
+                <input type="color" id="accentColor" value="#ffb703" />
+              </label>
+              <label class="color-control">
+                <span>Border Color</span>
+                <input type="color" id="borderColor" value="#000000" />
+              </label>
+            </div>
+
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Border Width (px)</span>
+                <input type="number" id="borderWidth" min="0" max="6" step="0.5" value="2" />
+              </label>
+              <label class="control">
+                <span>Corner Radius (px)</span>
+                <input type="number" id="cornerRadius" min="0" max="24" value="0" />
+              </label>
+            </div>
+          </div>
+
+          <div class="panel-group">
+            <h3>Typography &amp; Logo</h3>
+            <label class="control">
+              <span>Font Style</span>
+              <select id="fontFamily">
+                <option value="sans" selected>Clean Sans (Arial / Helvetica)</option>
+                <option value="modern">Modern Geometric (Segoe / Inter)</option>
+                <option value="serif">Classic Serif (Georgia)</option>
+                <option value="mono">Monospace Stub (Consolas / Courier)</option>
+              </select>
+            </label>
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Left No. Size (pt)</span>
+                <input type="number" id="leftNumberSize" min="14" max="48" value="28" />
+              </label>
+              <label class="control">
+                <span>Right No. Size (pt)</span>
+                <input type="number" id="rightNumberSize" min="12" max="36" value="20" />
+              </label>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="numberOutline" checked />
+              <span>Subtle outline glow on Left Ticket No.</span>
+            </label>
+
+            <div class="logo-upload-row">
+              <label class="btn btn-small btn-ghost file-btn">
+                Upload Optional Logo
+                <input type="file" id="logoUpload" accept="image/*" hidden />
+              </label>
+              <button type="button" class="btn btn-small btn-ghost hidden" id="btnRemoveLogo">Remove Logo</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: PAGE & PDF -->
+        <section class="tab-panel" id="panel-page">
+          <div class="panel-group">
+            <h3>Paper &amp; Print Grid</h3>
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Paper Size</span>
+                <select id="paperSize">
+                  <option value="a4" selected>A4 (210 × 297 mm)</option>
+                  <option value="letter">US Letter (8.5 × 11 in)</option>
+                  <option value="legal">US Legal (8.5 × 14 in)</option>
+                  <option value="custom">Custom Size…</option>
+                </select>
+              </label>
+              <label class="control">
+                <span>Orientation</span>
+                <select id="paperOrientation">
+                  <option value="portrait" selected>Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="customPaperSizeWrap" class="hidden">
+              <div class="field-grid three-col">
+                <label class="control">
+                  <span>Width</span>
+                  <input type="number" id="customPaperWidth" min="20" max="1000" step="0.1" value="210" />
+                </label>
+                <label class="control">
+                  <span>Height</span>
+                  <input type="number" id="customPaperHeight" min="20" max="1000" step="0.1" value="297" />
+                </label>
+                <label class="control">
+                  <span>Unit</span>
+                  <select id="customPaperUnit">
+                    <option value="mm" selected>mm</option>
+                    <option value="in">in</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Columns per Page</span>
+                <select id="columnsPerPage">
+                  <option value="auto" selected>Auto Fit</option>
+                  <option value="1">1 Column</option>
+                  <option value="2">2 Columns</option>
+                  <option value="3">3 Columns</option>
+                </select>
+              </label>
+              <label class="control">
+                <span>Margin Mode</span>
+                <select id="marginMode">
+                  <option value="uniform" selected>Uniform (All Sides)</option>
+                  <option value="custom">Custom (T / R / B / L)</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="uniformMarginWrap">
+              <label class="control">
+                <span>Page Margin (mm)</span>
+                <input type="number" id="pageMarginMm" min="0" max="60" step="0.5" value="10" />
+              </label>
+            </div>
+
+            <div id="customMarginWrap" class="hidden">
+              <div class="field-grid two-col">
+                <label class="control">
+                  <span>Top Margin (mm)</span>
+                  <input type="number" id="marginTopMm" min="0" max="60" step="0.5" value="10" />
+                </label>
+                <label class="control">
+                  <span>Bottom Margin (mm)</span>
+                  <input type="number" id="marginBottomMm" min="0" max="60" step="0.5" value="10" />
+                </label>
+                <label class="control">
+                  <span>Left Margin (mm)</span>
+                  <input type="number" id="marginLeftMm" min="0" max="60" step="0.5" value="10" />
+                </label>
+                <label class="control">
+                  <span>Right Margin (mm)</span>
+                  <input type="number" id="marginRightMm" min="0" max="60" step="0.5" value="10" />
+                </label>
+              </div>
+            </div>
+
+            <div class="field-grid two-col">
+              <label class="control">
+                <span>Gap Between Tickets (mm)</span>
+                <input type="number" id="ticketGapMm" min="0" max="15" step="0.5" value="3" />
+              </label>
+              <label class="control">
+                <span>Preview Sample #</span>
+                <input type="number" id="previewIndex" min="1" value="1" />
+              </label>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="showCutMarks" checked />
+              <span>Show corner cut guides on sheet</span>
+            </label>
+          </div>
+
+          <div class="panel-group">
+            <h3>Printing &amp; PDF Tips</h3>
+            <div class="tip-box">
+              <p><strong>1. Download .PDF:</strong> Instantly generates and downloads a ready-to-print multi-page PDF file.</p>
+              <p><strong>2. Print / Save PDF:</strong> Opens your browser print dialog. Ensure <em>"Background graphics"</em> is checked so the solid black stub prints accurately.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Right Preview Canvas -->
+    <section class="workspace">
+      <!-- Single Ticket Live Inspector -->
+      <div class="preview-card" id="singlePreviewSection">
+        <div class="preview-header">
+          <div>
+            <h2>Live Ticket Preview</h2>
+            <span class="meta-text" id="ticketSizeMeta">180 mm × 52 mm • Ticket #001</span>
+          </div>
+          <div class="preview-controls">
+            <button type="button" class="btn btn-small btn-ghost" id="btnPrevTicket" title="Previous ticket">‹ Prev</button>
+            <span id="previewCounter" class="counter-pill">1 / 50</span>
+            <button type="button" class="btn btn-small btn-ghost" id="btnNextTicket" title="Next ticket">Next ›</button>
+          </div>
+        </div>
+        <div class="single-stage" id="singleStage"></div>
+      </div>
+
+      <!-- Multi-Page Print Sheet Preview -->
+      <div class="preview-card sheet-preview-card" id="sheetPreviewSection">
+        <div class="preview-header">
+          <div>
+            <h2>Print Sheet Layout</h2>
+            <span class="meta-text" id="sheetLayoutMeta">A4 Portrait • 1 column • 5 per page</span>
+          </div>
+          <div class="preview-controls">
+            <label class="zoom-label">
+              Zoom
+              <input type="range" id="sheetZoom" min="35" max="100" value="65" />
+            </label>
+            <span id="zoomPercent" class="counter-pill">65%</span>
+          </div>
+        </div>
+        <div class="sheets-viewport" id="sheetsViewport">
+          <div class="sheets-container" id="sheetsContainer"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dedicated Print Root (only visible during window.print()) -->
+  <div id="printRoot" class="print-only"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="pdf-export.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
